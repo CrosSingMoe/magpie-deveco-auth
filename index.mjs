@@ -464,6 +464,7 @@ export function createPlugin({
         method: "POST",
         headers: {
           "Content-Type": "application/json",
+          Accept: "application/json",
           "Session-Id": sessionId,
           "x-deveco-session": sessionId,
           "x-deveco-task": taskId,
@@ -616,6 +617,8 @@ export function createPlugin({
     }
     headers.set("User-Agent", `deveco/${CLIENT_VERSION}`);
     headers.set("X-DevEco-Improvement-Enabled", String(improvementEnabled));
+    // DevEco 网关只认 text/event-stream，客户端默认的 Accept: application/json 会触发 HTTP 406
+    headers.set("Accept", "text/event-stream");
 
     let res = await fetchImpl(url, { ...init, headers, body });
 
@@ -668,7 +671,7 @@ export function createPlugin({
     const post = (path, extra = {}) =>
       fetchImpl(`${ENDPOINTS.studio}${path}`, {
         method: "POST",
-        headers: { Authorization: `Bearer ${access}`, lang: "cn", ...extra },
+        headers: { Authorization: `Bearer ${access}`, lang: "cn", Accept: "application/json", ...extra },
         signal: AbortSignal.timeout(15_000),
       });
 
@@ -788,6 +791,7 @@ export function createPlugin({
               headers: {
                 Authorization: `Bearer ${access}`,
                 "Content-Type": "application/json",
+                Accept: "application/json",
               },
               signal: AbortSignal.timeout(15_000),
             },

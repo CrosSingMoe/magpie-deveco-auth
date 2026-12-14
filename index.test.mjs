@@ -378,6 +378,20 @@ describe("loader fetch, queue release, 401 retry & timezone", () => {
     assert.equal(secondChat.headers.get("Chat-Id"), firstChat.headers.get("Chat-Id"));
   });
 
+  test("forces Accept: text/event-stream upstream so client application/json doesn't trigger 406", async () => {
+    const studio = fakeStudio();
+    const p = makePlugin(studio, { now: () => 0 });
+    const loaded = await p.auth.loader(async () => auth);
+    await loaded.fetch(`${MAAS}/chat/completions`, {
+      method: "POST",
+      headers: { accept: "application/json", "x-deveco-session": "ses_1" },
+      body: JSON.stringify({ model: "GLM-5.3", stream: true, messages: [{ role: "user", content: "hi" }] }),
+    });
+    const chat = studio.calls.find((c) => c.url.pathname.endsWith("/chat/completions"));
+    assert.ok(chat);
+    assert.equal(chat.headers.get("accept"), "text/event-stream");
+  });
+
   test("retries once with refreshed access token on upstream 401", async () => {
     let chatCalls = 0;
     const studio = fakeStudio({
